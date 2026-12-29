@@ -3,6 +3,7 @@ Allow: /
 Allow: /.well-known/assetlinks.json
 Allow: /movie/
 Allow: /tv/
+Allow: /search/
 Allow: /updates/
 
 Sitemap: https://cinetrack-site.vercel.app/

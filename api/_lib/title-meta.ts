@@ -43,6 +43,15 @@ export interface TmdbRegionProviders {
   buy?: TmdbProvider[];
 }
 
+export interface TmdbRecommendation {
+  id: number;
+  type: MediaType;
+  title: string;
+  year: string;
+  poster_path: string | null;
+  vote_average: number | null;
+}
+
 export interface NormalizedTitle {
   id: number;
   type: MediaType;
@@ -53,6 +62,7 @@ export interface NormalizedTitle {
   release_date: string;
   year: string;
   status: string;
+  certification: string;
   runtime: number | null;
   number_of_seasons: number | null;
   number_of_episodes: number | null;
@@ -62,9 +72,16 @@ export interface NormalizedTitle {
   backdrop_path: string | null;
   genres: TmdbGenre[];
   imdb_id: string | null;
+  directors: string[];
+  writers: string[];
+  language: string;
+  studios: string[];
+  budget: number | null;
+  revenue: number | null;
   cast: TmdbCastMember[];
   videos: TmdbVideo[];
   watch_providers: Record<string, TmdbRegionProviders>;
+  recommendations: TmdbRecommendation[];
 }
 
 export type FetchTitleResult =
@@ -74,41 +91,11 @@ export type FetchTitleResult =
   | { status: 'error'; httpStatus: 502; message: string };
 
 export function resolveSiteOrigin(): string {
-  const configured = (typeof process !== 'undefined' && process.env?.SITE_URL) || '';
-  if (configured) {
-    try {
-      const parsed = new URL(configured);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-        return parsed.origin;
-      }
-    } catch {
-      // Fall back to canonical production origin.
-    }
-  }
   return SITE_ORIGIN;
 }
 
 export function resolveWorkerBase(): string {
-  const raw =
-    (typeof process !== 'undefined' && (process.env?.WORKER_URL || process.env?.VITE_WORKER_URL)) ||
-    DEFAULT_WORKER_URL;
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol === 'https:' && !isPrivateHost(parsed.hostname)) {
-      return parsed.origin + parsed.pathname.replace(/\/+$/, '');
-    }
-  } catch {
-    // Fall back to default CineTrack worker proxy.
-  }
   return DEFAULT_WORKER_URL;
-}
-
-function isPrivateHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  if (lower === 'localhost' || lower === '127.0.0.1' || lower === '::1') return true;
-  if (/^10\./.test(lower) || /^192\.168\./.test(lower) || /^169\.254\./.test(lower)) return true;
-  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(lower)) return true;
-  return false;
 }
 
 export function parseMediaType(raw: unknown): MediaType | null {
@@ -158,8 +145,43 @@ export function truncateText(text: string, maxLength: number): string {
   return (lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced).trimEnd() + '…';
 }
 
+function extractCertification(raw: any, type: MediaType): string {
+  if (type === 'movie') {
+    const results = Array.isArray(raw?.release_dates?.results) ? raw.release_dates.results : [];
+    const us = results.find((r: any) => r?.iso_3166_1 === 'US');
+    const usCert = (us?.release_dates || []).find((x: any) => typeof x?.certification === 'string' && x.certification.trim());
+    if (usCert) return String(usCert.certification).trim().slice(0, 12);
+    for (const r of results) {
+      const anyCert = (r?.release_dates || []).find((x: any) => typeof x?.certification === 'string' && x.certification.trim());
+      if (anyCert) return String(anyCert.certification).trim().slice(0, 12);
+    }
+    return '';
+  }
+
+  const results = Array.isArray(raw?.content_ratings?.results) ? raw.content_ratings.results : [];
+  const us = results.find((r: any) => r?.iso_3166_1 === 'US' && typeof r?.rating === 'string' && r.rating.trim());
+  if (us) return String(us.rating).trim().slice(0, 12);
+  const first = results.find((r: any) => typeof r?.rating === 'string' && r.rating.trim());
+  return first ? String(first.rating).trim().slice(0, 12) : '';
+}
+
+function uniqueNames(list: string[], max: number): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const name = raw.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): NormalizedTitle {
-  const title = String(type === 'movie' ? raw?.title || raw?.original_title || '' : raw?.name || raw?.original_name || '').trim() || 'Untitled';
+  const title =
+    String(type === 'movie' ? raw?.title || raw?.original_title || '' : raw?.name || raw?.original_name || '').trim() ||
+    'Untitled';
   const originalTitle = String(type === 'movie' ? raw?.original_title || '' : raw?.original_name || '').trim();
   const releaseDate = String(type === 'movie' ? raw?.release_date || '' : raw?.first_air_date || '').trim();
   const yearMatch = /^(\d{4})/.exec(releaseDate);
@@ -171,22 +193,69 @@ export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): Nor
         .map((g: any) => ({ id: Number(g.id) || 0, name: g.name.trim() }))
     : [];
 
+  const rawCrew = Array.isArray(raw?.credits?.crew) ? raw.credits.crew : [];
+  const directors =
+    type === 'movie'
+      ? uniqueNames(
+          rawCrew.filter((c: any) => c?.job === 'Director' && typeof c?.name === 'string').map((c: any) => c.name),
+          3
+        )
+      : uniqueNames(
+          (Array.isArray(raw?.created_by) ? raw.created_by : [])
+            .filter((c: any) => typeof c?.name === 'string')
+            .map((c: any) => c.name),
+          3
+        );
+
+  const writers = uniqueNames(
+    rawCrew
+      .filter(
+        (c: any) =>
+          c &&
+          typeof c.name === 'string' &&
+          (c.job === 'Screenplay' || c.job === 'Writer' || c.job === 'Story' || c.job === 'Teleplay')
+      )
+      .map((c: any) => c.name),
+    3
+  );
+
+  const spokenLangs = Array.isArray(raw?.spoken_languages) ? raw.spoken_languages : [];
+  const langMatch = spokenLangs.find((l: any) => l?.iso_639_1 === raw?.original_language && l?.english_name);
+  const language = String(langMatch?.english_name || spokenLangs[0]?.english_name || raw?.original_language || '').trim();
+
+  const studioSource =
+    type === 'tv' && Array.isArray(raw?.networks) && raw.networks.length
+      ? raw.networks
+      : Array.isArray(raw?.production_companies)
+        ? raw.production_companies
+        : [];
+  const studios = uniqueNames(
+    studioSource.filter((s: any) => typeof s?.name === 'string').map((s: any) => s.name),
+    3
+  );
+
   const rawCast = Array.isArray(raw?.credits?.cast) ? raw.credits.cast : [];
-  const cast: TmdbCastMember[] = rawCast.slice(0, 12).map((c: any) => ({
-    id: Number(c?.id) || 0,
-    name: String(c?.name || '').trim(),
-    character: String(c?.character || '').trim(),
-    profile_path: typeof c?.profile_path === 'string' && TMDB_IMAGE_PATH_PATTERN.test(c.profile_path) ? c.profile_path : null,
-  })).filter((c: TmdbCastMember) => c.name.length > 0);
+  const cast: TmdbCastMember[] = rawCast
+    .slice(0, 16)
+    .map((c: any) => ({
+      id: Number(c?.id) || 0,
+      name: String(c?.name || '').trim(),
+      character: String(c?.character || '').trim(),
+      profile_path:
+        typeof c?.profile_path === 'string' && TMDB_IMAGE_PATH_PATTERN.test(c.profile_path) ? c.profile_path : null,
+    }))
+    .filter((c: TmdbCastMember) => c.name.length > 0);
 
   const rawVideos = Array.isArray(raw?.videos?.results) ? raw.videos.results : [];
   const videos: TmdbVideo[] = rawVideos
-    .filter((v: any) => v && v.site === 'YouTube' && typeof v.key === 'string' && SAFE_YOUTUBE_KEY_PATTERN.test(v.key))
+    .filter(
+      (v: any) => v && v.site === 'YouTube' && typeof v.key === 'string' && SAFE_YOUTUBE_KEY_PATTERN.test(v.key)
+    )
     .sort((a: any, b: any) => {
       const score = (v: any) => (v.type === 'Trailer' ? 4 : v.type === 'Teaser' ? 2 : 0) + (v.official ? 1 : 0);
       return score(b) - score(a);
     })
-    .slice(0, 4)
+    .slice(0, 8)
     .map((v: any) => ({
       id: typeof v.id === 'string' ? v.id : undefined,
       key: v.key,
@@ -196,7 +265,6 @@ export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): Nor
       official: Boolean(v.official),
     }));
 
-  // Keep only US and common fallback regions to keep SSR HTML payload lean.
   const rawProviders = raw?.['watch/providers']?.results || {};
   const watchProviders: Record<string, TmdbRegionProviders> = {};
   const sanitizeList = (arr: any): TmdbProvider[] =>
@@ -207,7 +275,8 @@ export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): Nor
           .map((p: any) => ({
             provider_id: Number(p.provider_id) || 0,
             provider_name: p.provider_name.trim(),
-            logo_path: typeof p.logo_path === 'string' && TMDB_IMAGE_PATH_PATTERN.test(p.logo_path) ? p.logo_path : null,
+            logo_path:
+              typeof p.logo_path === 'string' && TMDB_IMAGE_PATH_PATTERN.test(p.logo_path) ? p.logo_path : null,
           }))
       : [];
 
@@ -222,6 +291,34 @@ export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): Nor
       watchProviders[regionCode] = { link: safeLink, flatrate, rent, buy };
     }
   }
+
+  const rawRecs = Array.isArray(raw?.recommendations?.results) ? raw.recommendations.results : [];
+  const recommendations: TmdbRecommendation[] = rawRecs
+    .map((r: any) => {
+      const recType = parseMediaType(r?.media_type) || type;
+      const recId = parseTmdbId(r?.id);
+      if (!recId) return null;
+      const recTitle = String(recType === 'movie' ? r?.title || '' : r?.name || '').trim();
+      if (!recTitle) return null;
+      const recDate = String(recType === 'movie' ? r?.release_date || '' : r?.first_air_date || '').trim();
+      const recYear = /^(\d{4})/.exec(recDate)?.[1] || '';
+      const recPoster =
+        typeof r?.poster_path === 'string' && TMDB_IMAGE_PATH_PATTERN.test(r.poster_path) ? r.poster_path : null;
+      const recVote =
+        typeof r?.vote_average === 'number' && Number.isFinite(r.vote_average) && r.vote_average > 0
+          ? Number(r.vote_average.toFixed(1))
+          : null;
+      return {
+        id: recId,
+        type: recType,
+        title: recTitle,
+        year: recYear,
+        poster_path: recPoster,
+        vote_average: recVote,
+      };
+    })
+    .filter((r: TmdbRecommendation | null): r is TmdbRecommendation => r !== null)
+    .slice(0, 8);
 
   const rawImdbId = type === 'movie' ? raw?.imdb_id || raw?.external_ids?.imdb_id : raw?.external_ids?.imdb_id;
   const imdbId = typeof rawImdbId === 'string' && /^tt\d{5,12}$/.test(rawImdbId) ? rawImdbId : null;
@@ -241,6 +338,7 @@ export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): Nor
     release_date: releaseDate,
     year,
     status: String(raw?.status || '').trim(),
+    certification: extractCertification(raw, type),
     runtime: type === 'movie' && typeof raw?.runtime === 'number' && raw.runtime > 0 ? raw.runtime : null,
     number_of_seasons:
       type === 'tv' && typeof raw?.number_of_seasons === 'number' && raw.number_of_seasons >= 0
@@ -259,9 +357,16 @@ export function normalizeTmdbPayload(raw: any, type: MediaType, id: number): Nor
     backdrop_path: backdropPath,
     genres,
     imdb_id: imdbId,
+    directors,
+    writers,
+    language,
+    studios,
+    budget: type === 'movie' && typeof raw?.budget === 'number' && raw.budget > 0 ? raw.budget : null,
+    revenue: type === 'movie' && typeof raw?.revenue === 'number' && raw.revenue > 0 ? raw.revenue : null,
     cast,
     videos,
     watch_providers: watchProviders,
+    recommendations,
   };
 }
 
@@ -271,7 +376,11 @@ export async function fetchTitleDetails(
   timeoutMs = 6000
 ): Promise<FetchTitleResult> {
   const workerBase = resolveWorkerBase();
-  const endpoint = `${workerBase}/3/${type}/${id}?append_to_response=credits,videos,watch/providers,external_ids`;
+  const append =
+    type === 'movie'
+      ? 'credits,videos,watch/providers,external_ids,release_dates,recommendations'
+      : 'credits,videos,watch/providers,external_ids,content_ratings,recommendations';
+  const endpoint = `${workerBase}/3/${type}/${id}?append_to_response=${append}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -357,7 +466,6 @@ export function buildTitleMetaTags(options: HeadMetaOptions): {
     const description = truncateText(item.overview || fallbackDesc, 200);
     const ogType = item.type === 'movie' ? 'video.movie' : 'video.tv_show';
 
-    // Prefer w780 poster or w1280 backdrop for crisp large social previews.
     const backdropUrl = safeTmdbImageUrl(item.backdrop_path, 'w1280');
     const posterUrl = safeTmdbImageUrl(item.poster_path, 'w780');
     const ogImage = backdropUrl || posterUrl || defaultImage;
@@ -375,6 +483,9 @@ export function buildTitleMetaTags(options: HeadMetaOptions): {
     };
     if (item.release_date) jsonLd.datePublished = item.release_date;
     if (item.genres.length) jsonLd.genre = item.genres.map((g) => g.name);
+    if (item.directors.length) {
+      jsonLd.director = item.directors.map((name) => ({ '@type': 'Person', name }));
+    }
     if (item.vote_average !== null && item.vote_count > 0) {
       jsonLd.aggregateRating = {
         '@type': 'AggregateRating',
@@ -426,8 +537,7 @@ export function buildTitleMetaTags(options: HeadMetaOptions): {
   const description = isNotFound
     ? 'The requested movie or TV series could not be found on CineTrack.'
     : 'A cinematic movie and TV tracking experience for Android.';
-  const canonicalUrl =
-    options.type && options.id ? `${origin}/${options.type}/${options.id}` : `${origin}/`;
+  const canonicalUrl = options.type && options.id ? `${origin}/${options.type}/${options.id}` : `${origin}/`;
 
   const tags = [
     `<title>${escapeHtml(pageTitle)}</title>`,

@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>Search Movies &amp; TV Shows — CineTrack</title>
+<meta name="description" content="Search movies and TV series on CineTrack, explore trending titles, and preview full details, trailers, cast, and streaming options.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CineTrack">
+<meta property="og:title" content="Search Movies &amp; TV Shows — CineTrack">
+<meta property="og:description" content="Search movies and TV series on CineTrack and open full cinematic poster detail pages.">
+<meta property="og:url" content="https://cinetrack-site.vercel.app/search/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cinetrack-site.vercel.app/search/">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="alternate icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080808;
+  --surface:#121212;
+  --surface-hover:#1a1a1a;
+  --line:#232323;
+  --line-strong:#343434;
+  --text:#f5f5f5;
+  --text-secondary:#b8b8b8;
+  --text-muted:#7d7d7d;
+  --star:#f5c518;
+  --radius-sm:10px;
+  --radius-md:14px;
+  --radius-lg:18px;
+  --ease-out-expo:cubic-bezier(0.16,1,0.3,1);
+  --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Plus Jakarta Sans",Arial,Helvetica,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  transition:opacity 0.24s ease,transform 0.28s var(--ease-out-expo);
+}
+body.page-exit{
+  opacity:0;
+  transform:translateY(-6px);
+}
+
+/* Subtle 35mm film grain */
+.grain-overlay{
+  position:fixed;
+  inset:-16%;
+  z-index:900;
+  pointer-events:none;
+  opacity:0.03;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grainDrift 7s steps(8) infinite;
+}
+@keyframes grainDrift{
+  0%,100%{transform:translate3d(0,0,0)}
+  12.5%{transform:translate3d(-2%,1%,0)}
+  25%{transform:translate3d(1%,-2%,0)}
+  37.5%{transform:translate3d(-1%,2%,0)}
+  50%{transform:translate3d(2%,1%,0)}
+  62.5%{transform:translate3d(-2%,-1%,0)}
+  75%{transform:translate3d(1%,2%,0)}
+  87.5%{transform:translate3d(2%,-2%,0)}
+}
+
+/* Scroll progress hairline */
+.scroll-progress{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:2px;
+  z-index:950;
+  pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0.22),rgba(255,255,255,0.92),rgba(255,255,255,0.48));
+  transform-origin:0 50%;
+  transform:scaleX(0);
+  will-change:transform;
+}
+
+/* Ambient monochrome spotlight */
+.ambient-glow{
+  position:fixed;
+  top:-140px;
+  left:50%;
+  width:min(1040px,130vw);
+  height:480px;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse at center,rgba(255,255,255,0.068) 0%,rgba(255,255,255,0.015) 45%,transparent 72%);
+  pointer-events:none;
+  z-index:0;
+  filter:blur(32px);
+  animation:glowBreathe 12s ease-in-out infinite alternate;
+}
+@keyframes glowBreathe{
+  from{opacity:0.65;transform:translateX(-50%) scale(0.96)}
+  to{opacity:1;transform:translateX(-47%) scale(1.06)}
+}
+
+.wrap{
+  position:relative;
+  z-index:1;
+  width:min(1140px,100%);
+  margin:0 auto;
+  padding:24px 28px 64px;
+}
+
+/* Header */
+.header{
+  position:relative;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  padding:6px 0 40px;
+}
+.logo{
+  display:inline-flex;
+  align-items:center;
+  gap:11px;
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:-0.2px;
+  color:#fff;
+  text-decoration:none;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.logo-img{
+  border-radius:9px;
+  background:#0d0d0d;
+  flex-shrink:0;
+  box-shadow:0 4px 14px rgba(0,0,0,0.55);
+  transition:transform 0.35s var(--ease-spring),box-shadow 0.3s ease;
+}
+.logo:hover .logo-img{
+  transform:scale(1.08) rotate(-4deg);
+  box-shadow:0 6px 20px rgba(255,255,255,0.14);
+}
+.logo-text{font-weight:800;font-size:19px;letter-spacing:-0.2px;color:#fff}
+.header-nav{
+  display:flex;
+  align-items:center;
+  gap:28px;
+}
+.nav-link{
+  position:relative;
+  color:#a8a8a8;
+  text-decoration:none;
+  font-size:14px;
+  font-weight:500;
+  white-space:nowrap;
+  flex-shrink:0;
+  padding:4px 0;
+  transition:color 0.2s ease;
+}
+.nav-link::after{
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:0;
+  width:100%;
+  height:1.5px;
+  background:#fff;
+  transform:scaleX(0);
+  transform-origin:right center;
+  transition:transform 0.32s var(--ease-out-expo);
+}
+.nav-link:hover,.nav-link.active{color:#fff}
+.nav-link:hover::after,.nav-link.active::after{transform:scaleX(1);transform-origin:left center}
+.nav-link.active{font-weight:600}
+.menu-wrap{position:relative;flex-shrink:0;display:none}
+.menu-btn{
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  color:#fff;
+  cursor:pointer;
+  border-radius:var(--radius-sm);
+  padding:9px 14px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+  font-weight:600;
+  font-family:inherit;
+  white-space:nowrap;
+  transition:background 0.2s ease,border-color 0.2s ease,transform 0.16s var(--ease-spring);
+}
+.menu-btn:hover{background:#202020;border-color:#484848}
+.menu-btn:active{transform:scale(0.96)}
+.menu-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.menu-icon line{
+  transform-box:fill-box;
+  transform-origin:center;
+  transition:transform 0.3s var(--ease-out-expo),opacity 0.2s ease;
+}
+.menu-btn[aria-expanded="true"] .menu-line-1{transform:translateY(6px) rotate(45deg)}
+.menu-btn[aria-expanded="true"] .menu-line-2{opacity:0;transform:scaleX(0)}
+.menu-btn[aria-expanded="true"] .menu-line-3{transform:translateY(-6px) rotate(-45deg)}
+.menu-dropdown{
+  position:absolute;
+  top:calc(100% + 10px);
+  right:0;
+  width:198px;
+  background:rgba(20,20,20,0.96);
+  backdrop-filter:blur(16px);
+  border:1px solid var(--line-strong);
+  border-radius:var(--radius-md);
+  padding:6px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.85);
+  z-index:100;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translateY(-8px) scale(0.95);
+  transform-origin:top right;
+  transition:opacity 0.22s var(--ease-out-expo),transform 0.28s var(--ease-out-expo),visibility 0.22s ease;
+}
+.menu-dropdown.open{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:translateY(0) scale(1);
+}
+.menu-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:9px;
+  color:#cfcfcf;
+  text-decoration:none;
+  font-size:13px;
+  font-weight:500;
+  opacity:0;
+  transform:translateX(6px);
+  transition:background 0.15s ease,color 0.15s ease,opacity 0.26s var(--ease-out-expo),transform 0.28s var(--ease-out-expo);
+}
+.menu-dropdown.open .menu-item{opacity:1;transform:translateX(0)}
+.menu-dropdown.open .menu-item:nth-child(1){transition-delay:0.04s}
+.menu-dropdown.open .menu-item:nth-child(2){transition-delay:0.08s}
+.menu-dropdown.open .menu-item:nth-child(3){transition-delay:0.12s}
+.menu-dropdown.open .menu-item:nth-child(4){transition-delay:0.16s}
+.menu-item:hover,.menu-item.active{background:#222;color:#fff}
+.hidden{display:none!important}
+
+/* Search Hero with staggered entrance */
+@keyframes heroRise{
+  from{opacity:0;transform:translateY(20px);filter:blur(5px)}
+  to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+@keyframes cardEnter{
+  from{opacity:0;transform:translateY(22px) scale(0.96)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.hero{
+  margin-bottom:36px;
+}
+.hero-title{
+  font-size:clamp(30px,4.2vw,46px);
+  font-weight:800;
+  line-height:1.08;
+  letter-spacing:-0.03em;
+  margin:0 0 10px;
+  color:#fff;
+  text-wrap:balance;
+  animation:heroRise 0.65s var(--ease-out-expo) 0.04s both;
+}
+.hero-desc{
+  font-size:15px;
+  line-height:1.6;
+  color:#9c9c9c;
+  margin:0 0 26px;
+  max-width:60ch;
+  animation:heroRise 0.62s var(--ease-out-expo) 0.12s both;
+}
+.search-form{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:740px;
+  animation:heroRise 0.62s var(--ease-out-expo) 0.2s both;
+}
+.search-input-wrap{
+  position:relative;
+  flex:1;
+  min-width:0;
+}
+.search-icon{
+  position:absolute;
+  left:16px;
+  top:50%;
+  transform:translateY(-50%);
+  color:#7a7a7a;
+  pointer-events:none;
+  transition:color 0.22s ease,transform 0.28s var(--ease-spring);
+}
+.search-input-wrap:focus-within .search-icon{
+  color:#fff;
+  transform:translateY(-50%) scale(1.1);
+}
+.search-input{
+  width:100%;
+  min-height:52px;
+  padding:14px 44px 14px 46px;
+  border-radius:var(--radius-md);
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  color:#fff;
+  font-family:inherit;
+  font-size:15px;
+  font-weight:500;
+  outline:0;
+  transition:border-color 0.22s ease,background 0.22s ease,box-shadow 0.3s var(--ease-out-expo);
+}
+.search-input::placeholder{color:#6f6f6f}
+.search-input:focus{
+  border-color:#9a9a9a;
+  background:#161616;
+  box-shadow:0 0 0 4px rgba(255,255,255,0.08),0 14px 34px rgba(0,0,0,0.55);
+}
+.clear-btn{
+  position:absolute;
+  right:10px;
+  top:50%;
+  transform:translateY(-50%) scale(1);
+  width:32px;
+  height:32px;
+  border-radius:999px;
+  border:0;
+  background:transparent;
+  color:#8f8f8f;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  transition:color 0.18s ease,background 0.18s ease,transform 0.22s var(--ease-spring);
+}
+.clear-btn:hover{color:#fff;background:rgba(255,255,255,0.1);transform:translateY(-50%) rotate(90deg) scale(1.06)}
+.clear-btn:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.search-submit{
+  position:relative;
+  overflow:hidden;
+  min-height:52px;
+  padding:0 24px;
+  border-radius:var(--radius-md);
+  border:0;
+  background:#fff;
+  color:#080808;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+  flex-shrink:0;
+  transition:background 0.2s ease,transform 0.18s var(--ease-spring),box-shadow 0.25s ease;
+}
+.search-submit::after,
+.btn-secondary::after{
+  content:"";
+  position:absolute;
+  top:0;
+  left:-120%;
+  width:70%;
+  height:100%;
+  transform:skewX(-18deg);
+  pointer-events:none;
+  transition:left 0.6s var(--ease-out-expo);
+}
+.search-submit::after{
+  background:linear-gradient(105deg,transparent 0%,rgba(0,0,0,0.12) 50%,transparent 100%);
+}
+.btn-secondary::after{
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,0.28) 50%,transparent 100%);
+}
+.search-submit:hover{background:#ececec;transform:translateY(-1.5px);box-shadow:0 10px 26px rgba(255,255,255,0.16)}
+.search-submit:hover::after,.btn-secondary:hover::after{left:140%}
+.search-submit:active,.btn-secondary:active{transform:scale(0.96)}
+.search-submit:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* Filter Segmented Control + Sliding Active Indicator */
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-top:24px;
+  padding-bottom:18px;
+  border-bottom:1px solid var(--line);
+  animation:heroRise 0.62s var(--ease-out-expo) 0.28s both;
+}
+.filter-tabs{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  border-radius:var(--radius-sm);
+  background:var(--surface);
+  border:1px solid var(--line);
+}
+.tab-indicator{
+  position:absolute;
+  top:4px;
+  left:0;
+  height:calc(100% - 8px);
+  border-radius:7px;
+  background:#fff;
+  pointer-events:none;
+  transform:translateX(4px);
+  width:0;
+  opacity:0;
+  box-shadow:0 4px 14px rgba(255,255,255,0.16);
+  transition:transform 0.36s var(--ease-out-expo),width 0.36s var(--ease-out-expo),opacity 0.2s ease;
+  z-index:0;
+}
+.filter-tab{
+  position:relative;
+  z-index:1;
+  background:transparent;
+  border:0;
+  color:#9a9a9a;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  padding:8px 14px;
+  border-radius:7px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:color 0.24s ease,transform 0.16s var(--ease-spring);
+}
+.filter-tab:hover{color:#fff}
+.filter-tab:active{transform:scale(0.96)}
+.filter-tab.active{color:#080808}
+.filter-tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.results-heading{
+  font-size:14px;
+  font-weight:600;
+  color:#b5b5b5;
+  margin:0;
+  font-variant-numeric:tabular-nums;
+  transition:opacity 0.22s ease,transform 0.28s var(--ease-out-expo);
+}
+.results-heading.updating{
+  opacity:0;
+  transform:translateY(4px);
+}
+
+/* Poster Grid */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:28px 22px;
+  margin-top:26px;
+}
+.card{
+  display:block;
+  text-decoration:none;
+  color:inherit;
+  opacity:0;
+  animation:cardEnter 0.52s var(--ease-out-expo) var(--stagger,0ms) both;
+}
+.card:focus-visible{outline:2px solid #fff;outline-offset:5px;border-radius:var(--radius-sm)}
+.poster-wrap{
+  position:relative;
+  aspect-ratio:2/3;
+  border-radius:var(--radius-sm);
+  overflow:hidden;
+  background:var(--surface);
+  border:1px solid var(--line);
+  margin-bottom:10px;
+  transition:transform 0.36s var(--ease-out-expo),border-color 0.24s ease,box-shadow 0.36s var(--ease-out-expo);
+}
+.poster-wrap::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.2) 50%,transparent 70%);
+  transform:translateX(-120%);
+  transition:transform 0.65s var(--ease-out-expo);
+  pointer-events:none;
+}
+.card:hover .poster-wrap{
+  transform:translateY(-6px);
+  border-color:#646464;
+  box-shadow:0 20px 44px rgba(0,0,0,0.75);
+}
+.card:hover .poster-wrap::after{transform:translateX(120%)}
+.card:active .poster-wrap{transform:translateY(-2px) scale(0.98)}
+.poster-img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  transition:transform 0.54s var(--ease-out-expo);
+}
+.card:hover .poster-img{transform:scale(1.06)}
+.poster-fallback{
+  width:100%;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:16px;
+  text-align:center;
+  color:#5c5c5c;
+  background:linear-gradient(160deg,#181818,#0e0e0e);
+}
+.poster-fallback span{font-size:12px;line-height:1.35;color:#7f7f7f}
+.card-title{
+  font-size:14px;
+  font-weight:600;
+  color:#f5f5f5;
+  margin:0 0 4px;
+  line-height:1.3;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  transition:color 0.2s ease;
+}
+.card:hover .card-title{color:#fff}
+.card-meta{
+  font-size:12.5px;
+  color:var(--text-muted);
+  margin:0;
+  line-height:1.35;
+  font-variant-numeric:tabular-nums;
+}
+.star-icon{color:var(--star);display:inline-block;vertical-align:-1.5px;flex-shrink:0}
+
+/* Skeleton */
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton{
+  background:linear-gradient(90deg,#121212 25%,#1e1e1e 50%,#121212 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.35s ease-in-out infinite;
+  border-radius:var(--radius-sm);
+}
+.skel-poster{aspect-ratio:2/3;width:100%;margin-bottom:10px}
+.skel-title{height:14px;width:82%;margin-bottom:6px;border-radius:6px}
+.skel-meta{height:12px;width:54%;border-radius:6px}
+
+/* States & Pagination */
+.state-box{
+  margin-top:40px;
+  padding:42px 24px;
+  text-align:center;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  animation:heroRise 0.5s var(--ease-out-expo) both;
+}
+.state-title{font-size:20px;font-weight:700;margin:0 0 8px}
+.state-desc{font-size:14px;color:#969696;margin:0 0 20px;line-height:1.55}
+.btn-secondary{
+  position:relative;
+  overflow:hidden;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:10px 22px;
+  border-radius:var(--radius-sm);
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  color:#fff;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background 0.2s ease,border-color 0.2s ease,transform 0.18s var(--ease-spring);
+}
+.btn-secondary:hover{background:#222;border-color:#5a5a5a;transform:translateY(-1.5px)}
+.btn-secondary:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.btn-secondary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.load-more-wrap{
+  margin-top:36px;
+  text-align:center;
+}
+
+.footer{
+  text-align:center;
+  color:#666;
+  font-size:12px;
+  margin-top:64px;
+  padding-top:24px;
+  border-top:1px solid rgba(255,255,255,0.06);
+}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .grain-overlay,.ambient-glow,.scroll-progress{display:none!important}
+  .skeleton,.hero-title,.hero-desc,.search-form,.toolbar,.card,.state-box{
+    animation:none!important;
+    opacity:1!important;
+    transform:none!important;
+    filter:none!important;
+  }
+  .poster-wrap,.poster-wrap::after,.poster-img,.tab-indicator,.menu-dropdown,.menu-item,
+  .search-input,.search-icon,.clear-btn,.search-submit,.search-submit::after,
+  .btn-secondary,.btn-secondary::after,.results-heading,.logo-img,.nav-link::after{
+    transition:none!important;
+  }
+}
+@media(max-width:780px){
+  .wrap{padding:20px 16px 48px}
+  .header{padding-bottom:28px}
+  .header-nav{display:none}
+  .menu-wrap{display:block}
+  .search-form{flex-direction:column;align-items:stretch}
+  .search-submit{width:100%}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+  .card-title{font-size:13px}
+  .card-meta{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:520px){
+  .wrap{padding:16px 12px 42px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
+  .poster-wrap{border-radius:8px;margin-bottom:7px}
+  .card-title{font-size:12px;margin-bottom:2px}
+  .card-meta{font-size:10.5px}
+}
+</style>
+</head>
+<body>
+<div class="grain-overlay" aria-hidden="true"></div>
+<div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+<div class="ambient-glow" aria-hidden="true"></div>
+<main class="wrap">
+  <header class="header">
+    <a href="/" class="logo">
+      <img src="/logo.svg" alt="CineTrack Logo" width="34" height="34" class="logo-img">
+      <strong class="logo-text">CineTrack</strong>
+    </a>
+
+    <nav class="header-nav" aria-label="Primary navigation">
+      <a href="/" class="nav-link">Home</a>
+      <a href="/search/" class="nav-link active" aria-current="page">Search</a>
+      <a href="/updates/" class="nav-link">Updates</a>
+      <a href="https://github.com/Ronit-CodeWizard/" target="_blank" rel="noopener noreferrer" class="nav-link">GitHub</a>
+    </nav>
+
+    <div class="menu-wrap">
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-haspopup="true">
+        <svg class="menu-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line class="menu-line-1" x1="4" x2="20" y1="6" y2="6"></line>
+          <line class="menu-line-2" x1="4" x2="20" y1="12" y2="12"></line>
+          <line class="menu-line-3" x1="4" x2="20" y1="18" y2="18"></line>
+        </svg>
+        <span>Menu</span>
+      </button>
+      <div id="menuDropdown" class="menu-dropdown" role="menu">
+        <a href="/" class="menu-item" role="menuitem">Home</a>
+        <a href="/search/" class="menu-item active" role="menuitem">Search</a>
+        <a href="/updates/" class="menu-item" role="menuitem">Updates</a>
+        <a href="https://github.com/Ronit-CodeWizard/" target="_blank" rel="noopener noreferrer" class="menu-item" role="menuitem">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1 class="hero-title">Search movies &amp; TV shows</h1>
+    <p class="hero-desc">Find any title or pick something trending below to preview its full CineTrack poster details page.</p>
+
+    <form id="searchForm" class="search-form" role="search">
+      <div class="search-input-wrap">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="Search for a movie or TV series (e.g. Inception, Breaking Bad)" autocomplete="off" aria-label="Search movies and TV shows">
+        <button id="clearBtn" type="button" class="clear-btn hidden" aria-label="Clear search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+        </button>
+      </div>
+      <button type="submit" class="search-submit">Search</button>
+    </form>
+
+    <div class="toolbar">
+      <div id="filterTabs" class="filter-tabs" role="tablist" aria-label="Filter by media type">
+        <span id="tabIndicator" class="tab-indicator" aria-hidden="true"></span>
+        <button type="button" class="filter-tab active" role="tab" data-filter="all" aria-selected="true">All</button>
+        <button type="button" class="filter-tab" role="tab" data-filter="movie" aria-selected="false">Movies</button>
+        <button type="button" class="filter-tab" role="tab" data-filter="tv" aria-selected="false">TV Shows</button>
+      </div>
+      <p id="resultsHeading" class="results-heading" aria-live="polite">Trending this week</p>
+    </div>
+  </section>
+
+  <section aria-label="Search results">
+    <div id="skeletonGrid" class="grid" aria-hidden="true"></div>
+    <div id="resultsGrid" class="grid hidden"></div>
+
+    <div id="emptyState" class="state-box hidden">
+      <h2 class="state-title">No titles found</h2>
+      <p id="emptyDesc" class="state-desc">Try a different keyword or switch between All, Movies, and TV Shows.</p>
+      <button id="resetSearchBtn" type="button" class="btn-secondary">Browse Trending</button>
+    </div>
+
+    <div id="errorState" class="state-box hidden" role="alert">
+      <h2 class="state-title">Couldn't load titles</h2>
+      <p id="errorDesc" class="state-desc">Something went wrong while contacting CineTrack. Please try again.</p>
+      <button id="retryBtn" type="button" class="btn-secondary">Try Again</button>
+    </div>
+
+    <div id="loadMoreWrap" class="load-more-wrap hidden">
+      <button id="loadMoreBtn" type="button" class="btn-secondary">Load more</button>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>© CineTrack</div>
+  </footer>
+</main>
+
+<script type="module">
+import { WORKER_URL } from "/config.js";
+
+const WORKER_BASE = WORKER_URL || "https://cinetrack-tmdb.official-ronit-codewizard.workers.dev";
+const TMDB_ID_PATTERN = /^[1-9]\d{0,9}$/;
+const TMDB_IMAGE_PATH_PATTERN = /^\/[a-zA-Z0-9_.-]+$/;
+
+// Mobile menu
+const menuBtn = document.getElementById("menuBtn");
+const menuDropdown = document.getElementById("menuDropdown");
+if (menuBtn && menuDropdown) {
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = menuDropdown.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", String(isOpen));
+  });
+  document.addEventListener("click", (e) => {
+    if (!menuDropdown.contains(e.target) && !menuBtn.contains(e.target)) {
+      menuDropdown.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      menuDropdown.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+}
+
+// DOM refs
+const searchForm = document.getElementById("searchForm");
+const searchInput = document.getElementById("searchInput");
+const clearBtn = document.getElementById("clearBtn");
+const filterTabs = Array.from(document.querySelectorAll(".filter-tab"));
+const resultsHeading = document.getElementById("resultsHeading");
+const skeletonGrid = document.getElementById("skeletonGrid");
+const resultsGrid = document.getElementById("resultsGrid");
+const emptyState = document.getElementById("emptyState");
+const emptyDesc = document.getElementById("emptyDesc");
+const resetSearchBtn = document.getElementById("resetSearchBtn");
+const errorState = document.getElementById("errorState");
+const errorDesc = document.getElementById("errorDesc");
+const retryBtn = document.getElementById("retryBtn");
+const loadMoreWrap = document.getElementById("loadMoreWrap");
+const loadMoreBtn = document.getElementById("loadMoreBtn");
+
+let currentFilter = "all";
+let currentQuery = "";
+let currentPage = 1;
+let totalPages = 1;
+let activeController = null;
+let debounceTimer = null;
+
+function safeTmdbImage(path, size) {
+  if (typeof path !== "string" || !TMDB_IMAGE_PATH_PATTERN.test(path)) return null;
+  return `https://image.tmdb.org/t/p/${size}${path}`;
+}
+
+function buildSkeletons(count = 12) {
+  skeletonGrid.replaceChildren();
+  for (let i = 0; i < count; i++) {
+    const item = document.createElement("div");
+    const poster = document.createElement("div");
+    poster.className = "skeleton skel-poster";
+    const t = document.createElement("div");
+    t.className = "skeleton skel-title";
+    const m = document.createElement("div");
+    m.className = "skeleton skel-meta";
+    item.appendChild(poster);
+    item.appendChild(t);
+    item.appendChild(m);
+    skeletonGrid.appendChild(item);
+  }
+}
+
+function createPosterFallback(title) {
+  const wrap = document.createElement("div");
+  wrap.className = "poster-fallback";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "30");
+  svg.setAttribute("height", "30");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("aria-hidden", "true");
+  const rect = document.createElementNS(ns, "rect");
+  rect.setAttribute("x", "3");
+  rect.setAttribute("y", "3");
+  rect.setAttribute("width", "18");
+  rect.setAttribute("height", "18");
+  rect.setAttribute("rx", "2");
+  svg.appendChild(rect);
+  const label = document.createElement("span");
+  label.textContent = title || "No poster";
+  wrap.appendChild(svg);
+  wrap.appendChild(label);
+  return wrap;
+}
+
+function syncUrl() {
+  const params = new URLSearchParams();
+  if (currentQuery) params.set("q", currentQuery);
+  if (currentFilter !== "all") params.set("type", currentFilter);
+  const qs = params.toString();
+  history.replaceState({}, document.title, qs ? `${location.pathname}?${qs}` : location.pathname);
+}
+
+const tabIndicator = document.getElementById("tabIndicator");
+const scrollProgress = document.getElementById("scrollProgress");
+const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function moveTabIndicator() {
+  const activeTab = filterTabs.find(tab => tab.classList.contains("active"));
+  if (!activeTab || !tabIndicator) return;
+  tabIndicator.style.width = `${activeTab.offsetWidth}px`;
+  tabIndicator.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+  tabIndicator.style.opacity = "1";
+}
+
+function setResultsHeading(text) {
+  if (resultsHeading.textContent === text) return;
+  if (prefersReducedMotion) {
+    resultsHeading.textContent = text;
+    return;
+  }
+  resultsHeading.classList.add("updating");
+  setTimeout(() => {
+    resultsHeading.textContent = text;
+    resultsHeading.classList.remove("updating");
+  }, 130);
+}
+
+// Scroll progress bar
+if (!prefersReducedMotion && scrollProgress) {
+  let ticking = false;
+  const updateBar = () => {
+    const y = window.scrollY || window.pageYOffset || 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    scrollProgress.style.transform = `scaleX(${Math.min(1, Math.max(0, y / maxScroll)).toFixed(4)})`;
+    ticking = false;
+  };
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateBar);
+    }
+  }, { passive: true });
+}
+
+// Smooth page exit transition on internal links
+if (!prefersReducedMotion) {
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest("a[href]");
+    if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+    const href = a.getAttribute("href") || "";
+    if (!href || href.startsWith("#") || href.startsWith("mailto:")) return;
+    let url;
+    try { url = new URL(href, location.href); } catch { return; }
+    if (url.origin !== location.origin || url.href === location.href) return;
+    e.preventDefault();
+    document.body.classList.add("page-exit");
+    setTimeout(() => { location.href = url.href; }, 210);
+  });
+  window.addEventListener("pageshow", () => document.body.classList.remove("page-exit"));
+}
+
+window.addEventListener("resize", moveTabIndicator, { passive: true });
+
+function setActiveTab(filter) {
+  currentFilter = filter;
+  filterTabs.forEach(tab => {
+    const active = tab.dataset.filter === filter;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  moveTabIndicator();
+}
+
+function normalizeResult(raw, fallbackType) {
+  const mediaType = raw?.media_type === "movie" || raw?.media_type === "tv" ? raw.media_type : fallbackType;
+  if (mediaType !== "movie" && mediaType !== "tv") return null;
+  if (!TMDB_ID_PATTERN.test(String(raw?.id || ""))) return null;
+  const title = String(mediaType === "movie" ? raw?.title || raw?.original_title || "" : raw?.name || raw?.original_name || "").trim();
+  if (!title) return null;
+  const dateStr = String(mediaType === "movie" ? raw?.release_date || "" : raw?.first_air_date || "").trim();
+  const year = /^(\d{4})/.exec(dateStr)?.[1] || "";
+  const vote = typeof raw?.vote_average === "number" && Number.isFinite(raw.vote_average) && raw.vote_average > 0
+    ? raw.vote_average.toFixed(1)
+    : null;
+  return {
+    id: Number(raw.id),
+    type: mediaType,
+    title,
+    year,
+    vote,
+    poster_path: typeof raw?.poster_path === "string" && TMDB_IMAGE_PATH_PATTERN.test(raw.poster_path) ? raw.poster_path : null,
+  };
+}
+
+function renderCards(items, append) {
+  if (!append) resultsGrid.replaceChildren();
+  items.forEach((item, idx) => {
+    const card = document.createElement("a");
+    card.className = "card";
+    card.style.setProperty("--stagger", `${Math.min(idx, 12) * 42}ms`);
+    card.href = `/${item.type}/${item.id}`;
+
+    const posterWrap = document.createElement("div");
+    posterWrap.className = "poster-wrap";
+    const imgUrl = safeTmdbImage(item.poster_path, "w342");
+    if (imgUrl) {
+      const img = document.createElement("img");
+      img.className = "poster-img";
+      img.src = imgUrl;
+      img.alt = `${item.title} poster`;
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => posterWrap.replaceChildren(createPosterFallback(item.title));
+      posterWrap.appendChild(img);
+    } else {
+      posterWrap.appendChild(createPosterFallback(item.title));
+    }
+
+    const title = document.createElement("p");
+    title.className = "card-title";
+    title.textContent = item.title;
+
+    const meta = document.createElement("p");
+    meta.className = "card-meta";
+    const parts = [item.type === "movie" ? "Movie" : "TV Series"];
+    if (item.year) parts.push(item.year);
+    meta.appendChild(document.createTextNode(parts.join(" · ")));
+    if (item.vote) {
+      meta.appendChild(document.createTextNode(" · "));
+      const ns = "http://www.w3.org/2000/svg";
+      const starSvg = document.createElementNS(ns, "svg");
+      starSvg.setAttribute("width", "11");
+      starSvg.setAttribute("height", "11");
+      starSvg.setAttribute("viewBox", "0 0 24 24");
+      starSvg.setAttribute("fill", "currentColor");
+      starSvg.setAttribute("aria-hidden", "true");
+      starSvg.classList.add("star-icon");
+      const polygon = document.createElementNS(ns, "polygon");
+      polygon.setAttribute("points", "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2");
+      starSvg.appendChild(polygon);
+      meta.appendChild(starSvg);
+      meta.appendChild(document.createTextNode(` ${item.vote}`));
+    }
+
+    card.appendChild(posterWrap);
+    card.appendChild(title);
+    card.appendChild(meta);
+    resultsGrid.appendChild(card);
+  });
+}
+
+async function loadTitles({ page = 1, append = false } = {}) {
+  if (activeController) activeController.abort();
+  const controller = new AbortController();
+  activeController = controller;
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  if (!append) {
+    skeletonGrid.classList.remove("hidden");
+    resultsGrid.classList.add("hidden");
+    emptyState.classList.add("hidden");
+    errorState.classList.add("hidden");
+    loadMoreWrap.classList.add("hidden");
+  } else {
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = "Loading…";
+  }
+
+  let endpoint;
+  let fallbackType = null;
+  if (currentQuery) {
+    const encoded = encodeURIComponent(currentQuery);
+    if (currentFilter === "movie") {
+      endpoint = `${WORKER_BASE}/3/search/movie?query=${encoded}&include_adult=false&page=${page}`;
+      fallbackType = "movie";
+    } else if (currentFilter === "tv") {
+      endpoint = `${WORKER_BASE}/3/search/tv?query=${encoded}&include_adult=false&page=${page}`;
+      fallbackType = "tv";
+    } else {
+      endpoint = `${WORKER_BASE}/3/search/multi?query=${encoded}&include_adult=false&page=${page}`;
+    }
+  } else {
+    const segment = currentFilter === "movie" ? "movie" : currentFilter === "tv" ? "tv" : "all";
+    endpoint = `${WORKER_BASE}/3/trending/${segment}/week?page=${page}`;
+    if (segment !== "all") fallbackType = segment;
+  }
+
+  try {
+    const res = await fetch(endpoint, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    const items = (Array.isArray(data?.results) ? data.results : [])
+      .map(r => normalizeResult(r, fallbackType))
+      .filter(Boolean);
+
+    currentPage = Number(data?.page) || page;
+    totalPages = Math.min(Number(data?.total_pages) || 1, 20);
+
+    skeletonGrid.classList.add("hidden");
+
+    if (currentQuery) {
+      const total = Number(data?.total_results) || items.length;
+      setResultsHeading(total
+        ? `${total.toLocaleString()} result${total === 1 ? "" : "s"} for "${currentQuery}"`
+        : `No results for "${currentQuery}"`);
+    } else {
+      const label = currentFilter === "movie" ? "movies" : currentFilter === "tv" ? "TV shows" : "movies & TV shows";
+      setResultsHeading(`Trending ${label} this week`);
+    }
+
+    if (!append && !items.length) {
+      resultsGrid.classList.add("hidden");
+      loadMoreWrap.classList.add("hidden");
+      emptyDesc.textContent = currentQuery
+        ? `No matches found for "${currentQuery}". Try a different spelling or switch filters.`
+        : "No trending titles available right now.";
+      emptyState.classList.remove("hidden");
+      return;
+    }
+
+    renderCards(items, append);
+    resultsGrid.classList.remove("hidden");
+
+    if (currentPage < totalPages && items.length > 0) {
+      loadMoreWrap.classList.remove("hidden");
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = "Load more";
+    } else {
+      loadMoreWrap.classList.add("hidden");
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError" && activeController !== controller) return;
+    skeletonGrid.classList.add("hidden");
+    if (!append) {
+      errorDesc.textContent = "Unable to reach the CineTrack title catalog right now. Please try again.";
+      errorState.classList.remove("hidden");
+    } else {
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = "Try loading more";
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function triggerSearch(immediate = false) {
+  const value = searchInput.value.trim();
+  clearBtn.classList.toggle("hidden", !searchInput.value);
+  clearTimeout(debounceTimer);
+  const run = () => {
+    currentQuery = value;
+    currentPage = 1;
+    syncUrl();
+    loadTitles({ page: 1, append: false });
+  };
+  if (immediate) run();
+  else debounceTimer = setTimeout(run, 300);
+}
+
+searchInput.addEventListener("input", () => triggerSearch(false));
+searchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  triggerSearch(true);
+});
+clearBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  searchInput.focus();
+  triggerSearch(true);
+});
+resetSearchBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  setActiveTab("all");
+  triggerSearch(true);
+});
+retryBtn.addEventListener("click", () => loadTitles({ page: 1, append: false }));
+loadMoreBtn.addEventListener("click", () => {
+  if (currentPage < totalPages) loadTitles({ page: currentPage + 1, append: true });
+});
+
+filterTabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    const next = tab.dataset.filter;
+    if (next === currentFilter) return;
+    setActiveTab(next);
+    currentPage = 1;
+    syncUrl();
+    loadTitles({ page: 1, append: false });
+  });
+});
+
+// Boot from URL params
+buildSkeletons(12);
+const params = new URLSearchParams(location.search);
+const initialQuery = (params.get("q") || "").trim();
+const initialType = (params.get("type") || "all").trim().toLowerCase();
+if (initialType === "movie" || initialType === "tv" || initialType === "all") {
+  setActiveTab(initialType);
+}
+if (initialQuery) {
+  searchInput.value = initialQuery;
+  currentQuery = initialQuery;
+  clearBtn.classList.remove("hidden");
+}
+requestAnimationFrame(moveTabIndicator);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(moveTabIndicator);
+}
+loadTitles({ page: 1, append: false });
+</script>
+</body>
+</html>
