@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["config.js", "vite.config.ts"]
+  "include": ["config.js", "vite.config.ts", "api/**/*.ts"]
 }

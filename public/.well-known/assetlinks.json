@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cinetrack.cw.app",
+      "sha256_cert_fingerprints": [
+        "6E:27:8B:75:68:27:7A:2E:B3:59:5F:3C:B7:C0:51:92:7E:60:89:DA:A6:8E:0B:23:F7:17:28:DE:F7:23:3A:60"
+      ]
+    }
+  }
+]

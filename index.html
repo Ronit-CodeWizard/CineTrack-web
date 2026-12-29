@@ -13,6 +13,18 @@
 <meta property="og:description" content="A cinematic movie and TV tracking experience for Android.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+(function(){
+  try {
+    var q = new URLSearchParams(window.location.search);
+    var t = (q.get("type") || "").trim().toLowerCase();
+    var id = (q.get("id") || "").trim();
+    if ((t === "movie" || t === "tv") && /^[1-9]\d{0,9}$/.test(id)) {
+      window.location.replace("/" + t + "/" + id);
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
 *{box-sizing:border-box}
 html{background:#0b0b0b}

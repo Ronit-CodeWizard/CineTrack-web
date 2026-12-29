@@ -1,0 +1,69 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/title.ts": {
+      "includeFiles": "dist/title/index.html"
+    }
+  },
+  "headers": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "type",
+          "value": "(?<type>movie|tv)"
+        },
+        {
+          "type": "query",
+          "key": "id",
+          "value": "(?<id>[1-9][0-9]*)"
+        }
+      ],
+      "destination": "/:type/:id",
+      "permanent": false
+    },
+    {
+      "source": "/title/:type(movie|tv)/:id([1-9][0-9]*)",
+      "destination": "/:type/:id",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/movie/:id",
+      "destination": "/api/title?type=movie&id=:id"
+    },
+    {
+      "source": "/tv/:id",
+      "destination": "/api/title?type=tv&id=:id"
+    },
+    {
+      "source": "/movie",
+      "destination": "/api/title?type=movie"
+    },
+    {
+      "source": "/tv",
+      "destination": "/api/title?type=tv"
+    }
+  ]
+}

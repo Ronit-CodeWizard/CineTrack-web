@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /.well-known/assetlinks.json
+Allow: /movie/
+Allow: /tv/
+Allow: /updates/
+
+Sitemap: https://cinetrack-site.vercel.app/

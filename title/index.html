@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="alternate icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<!-- CINETRACK_META_START -->
+<title>CineTrack — Track Movies &amp; TV Shows</title>
+<meta name="description" content="A cinematic movie and TV tracking experience for Android.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CineTrack">
+<meta property="og:title" content="CineTrack — Track Movies &amp; TV Shows">
+<meta property="og:description" content="A cinematic movie and TV tracking experience for Android.">
+<meta property="og:image" content="https://cinetrack-site.vercel.app/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- CINETRACK_META_END -->
+<!-- CINETRACK_SSR_DATA -->
+<style>
+*{box-sizing:border-box}
+html{background:#0b0b0b}
+body{margin:0;min-height:100vh;background:#0b0b0b;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+.backdrop-layer{position:fixed;inset:0;height:620px;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 0.6s ease}
+.backdrop-layer.visible{opacity:1}
+.backdrop-img{width:100%;height:100%;object-fit:cover;object-position:center 22%;filter:blur(2px) brightness(0.42);transform:scale(1.03)}
+.backdrop-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,11,0.52) 0%,rgba(11,11,11,0.78) 52%,#0b0b0b 100%)}
+.wrap{position:relative;z-index:1;width:min(960px,100%);margin:0 auto;padding:28px 20px 56px}
+.header{display:flex;align-items:center;justify-content:space-between;margin:8px 0 40px}
+.logo{display:inline-flex;align-items:center;gap:12px;font-size:20px;font-weight:800;letter-spacing:0.5px;color:#fff;text-decoration:none}
+.logo-img{border-radius:9px;background:#0d0d0d;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,0.5)}
+.logo-text{font-weight:800;font-size:20px;letter-spacing:0.5px;color:#fff}
+.menu-wrap{position:relative}
+.menu-btn{background:rgba(21,21,21,0.88);backdrop-filter:blur(10px);border:1px solid #2c2c2c;color:#fff;cursor:pointer;border-radius:10px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;font-family:inherit;transition:background 0.15s ease,border-color 0.15s ease}
+.menu-btn:hover{background:#222;border-color:#3d3d3d}
+.menu-btn:focus-visible{outline:2px solid #777;outline-offset:2px}
+.menu-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:190px;background:#151515;border:1px solid #282828;border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,0.75);z-index:100;display:none;flex-direction:column;gap:2px}
+.menu-dropdown.open{display:flex}
+.menu-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:#ccc;text-decoration:none;font-size:13px;font-weight:500;transition:background 0.15s ease,color 0.15s ease}
+.menu-item:hover{background:#222;color:#fff}
+.hidden{display:none!important}
+
+/* Hero Detail Layout */
+.hero{display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;align-items:start}
+.poster-frame{position:relative;width:100%;aspect-ratio:2/3;border-radius:18px;overflow:hidden;background:#151515;border:1px solid #292929;box-shadow:0 24px 60px rgba(0,0,0,0.65)}
+.poster-img{width:100%;height:100%;object-fit:cover;display:block}
+.poster-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:#666;background:linear-gradient(160deg,#1a1a1a,#101010)}
+.poster-fallback span{font-size:12px;line-height:1.4;color:#777}
+.info-col{min-width:0}
+.badges-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.type-badge{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#000;background:#fff;padding:5px 10px;border-radius:999px;font-weight:800}
+.status-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#a0a0a0;padding:4px 10px;border-radius:999px;border:1px solid #303030;background:rgba(21,21,21,0.7)}
+.title-heading{font-size:clamp(28px,4.5vw,44px);line-height:1.08;margin:0 0 8px;letter-spacing:-0.9px;color:#fff;word-break:break-word}
+.original-title{font-size:14px;color:#888;margin:0 0 6px}
+.tagline{font-size:15px;color:#b5b5b5;font-style:italic;margin:4px 0 18px;line-height:1.5}
+.meta-strip{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:0 0 18px;font-size:14px;color:#c9c9c9}
+.rating-item{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#fff}
+.star-icon{color:#f5c518;flex-shrink:0}
+.rating-sub{font-weight:400;color:#888;font-size:12px}
+.meta-dot{color:#444;user-select:none}
+.genres-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.genre-chip{font-size:12px;color:#d6d6d6;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);padding:6px 12px;border-radius:999px}
+.overview-label{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#777;margin:0 0 8px;font-weight:700}
+.overview-text{font-size:15px;line-height:1.68;color:#c4c4c4;margin:0 0 26px;max-width:65ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:13px 22px;border-radius:11px;background:#fff;color:#000;font-weight:700;font-size:14px;border:0;cursor:pointer;font-family:inherit;transition:background 0.15s ease,transform 0.12s ease}
+.btn-primary:hover{background:#e5e5e5}
+.btn-primary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:13px 18px;border-radius:11px;background:rgba(21,21,21,0.9);border:1px solid #303030;color:#fff;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;transition:background 0.15s ease,border-color 0.15s ease}
+.btn-secondary:hover{background:#222;border-color:#444}
+.btn-secondary:focus-visible{outline:2px solid #777;outline-offset:2px}
+.btn-subtle{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;padding:11px 14px;border-radius:10px;background:transparent;border:1px solid #292929;color:#b8b8b8;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:color 0.15s ease,border-color 0.15s ease,background 0.15s ease}
+.btn-subtle:hover{color:#fff;border-color:#3f3f3f;background:#161616}
+.btn-subtle:focus-visible{outline:2px solid #777;outline-offset:2px}
+.share-feedback{font-size:12px;color:#4ade80;min-height:18px;margin-top:10px}
+
+/* Sections */
+.section{margin-top:40px}
+.section-title{font-size:16px;font-weight:700;letter-spacing:-0.2px;margin:0 0 16px;color:#fff}
+.card{background:#151515;border:1px solid #292929;border-radius:18px;padding:22px}
+
+/* Trailer */
+.trailer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.trailer-card{position:relative;display:block;border-radius:14px;overflow:hidden;border:1px solid #292929;background:#111;text-decoration:none;color:#fff;transition:border-color 0.15s ease,transform 0.15s ease}
+.trailer-card:hover{border-color:#4a4a4a;transform:translateY(-2px)}
+.trailer-thumb-wrap{position:relative;aspect-ratio:16/9;background:#0d0d0d;overflow:hidden}
+.trailer-thumb{width:100%;height:100%;object-fit:cover;display:block;opacity:0.86;transition:opacity 0.2s ease}
+.trailer-card:hover .trailer-thumb{opacity:1}
+.play-circle{position:absolute;inset:0;display:grid;place-items:center}
+.play-btn{width:48px;height:48px;border-radius:999px;background:rgba(11,11,11,0.82);border:1px solid rgba(255,255,255,0.28);display:grid;place-items:center;color:#fff}
+.trailer-caption{padding:12px 14px}
+.trailer-name{font-size:13px;font-weight:700;line-height:1.35;color:#f0f0f0;margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trailer-type{font-size:11px;color:#777;margin:0}
+
+/* Cast */
+.cast-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,142px);gap:14px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.cast-card{background:#151515;border:1px solid #262626;border-radius:14px;overflow:hidden}
+.cast-photo-wrap{aspect-ratio:2/3;background:#101010;overflow:hidden;display:grid;place-items:center}
+.cast-photo{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.cast-initials{font-size:22px;font-weight:800;color:#555;letter-spacing:1px}
+.cast-info{padding:10px 11px 12px}
+.cast-name{font-size:13px;font-weight:700;color:#f0f0f0;margin:0 0 3px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cast-role{font-size:11px;color:#828282;margin:0;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Watch Providers */
+.provider-group{margin-bottom:18px}
+.provider-group:last-child{margin-bottom:0}
+.provider-group-label{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#777;font-weight:700;margin:0 0 10px}
+.provider-list{display:flex;flex-wrap:wrap;gap:10px}
+.provider-item{display:inline-flex;align-items:center;gap:9px;background:#0f0f0f;border:1px solid #282828;border-radius:11px;padding:7px 12px 7px 7px;font-size:13px;color:#dcdcdc}
+.provider-logo{width:28px;height:28px;border-radius:7px;object-fit:cover;background:#1a1a1a;flex-shrink:0}
+.provider-attr{margin-top:16px;font-size:11px;color:#666}
+.provider-attr a{color:#9a9a9a;text-decoration:underline}
+.provider-attr a:hover{color:#fff}
+
+/* Promo Banner */
+.app-banner{margin-top:42px;background:#151515;border:1px solid #292929;border-radius:20px;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.app-banner-title{font-size:18px;font-weight:700;margin:0 0 4px}
+.app-banner-desc{font-size:13px;color:#8c8c8c;margin:0;line-height:1.5}
+
+/* Skeleton Loader */
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton{background:linear-gradient(90deg,#151515 25%,#1f1f1f 50%,#151515 75%);background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite;border-radius:12px}
+.skel-poster{aspect-ratio:2/3;width:100%;border-radius:18px}
+.skel-line{height:16px;margin-bottom:12px}
+.skel-title{height:40px;width:72%;margin-bottom:16px}
+.skel-badge{height:24px;width:96px;border-radius:999px;margin-bottom:16px}
+.skel-btn{height:44px;width:160px;margin-top:20px}
+
+/* State Cards (404 / Error) */
+.state-card{max-width:540px;margin:28px auto 0;background:#151515;border:1px solid #292929;border-radius:22px;padding:38px 32px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.6)}
+.state-eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;font-weight:700;margin-bottom:10px}
+.state-title{font-size:28px;line-height:1.2;margin:0 0 12px;letter-spacing:-0.6px}
+.state-desc{font-size:14px;line-height:1.6;color:#959595;margin:0 0 26px}
+.state-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+
+.footer{text-align:center;color:#555;font-size:11px;margin-top:56px}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn 0.45s cubic-bezier(0.16,1,0.3,1) forwards}
+@media(prefers-reduced-motion:reduce){
+  .fade-in,.skeleton{animation:none;opacity:1;transform:none}
+  .backdrop-layer,.trailer-card,.btn-primary,.btn-secondary{transition:none}
+}
+@media(max-width:680px){
+  .wrap{padding:20px 14px 44px}
+  .header{margin-bottom:28px}
+  .hero{grid-template-columns:1fr;gap:24px}
+  .poster-frame{width:min(220px,68vw);margin:0 auto}
+  .app-banner{flex-direction:column;align-items:flex-start}
+  .app-banner .btn-primary{width:100%}
+  .actions .btn-primary,.actions .btn-secondary{flex:1 1 auto}
+  .state-card{padding:30px 22px}
+}
+</style>
+</head>
+<body>
+<div id="backdropLayer" class="backdrop-layer" aria-hidden="true">
+  <img id="backdropImg" class="backdrop-img" alt="">
+  <div class="backdrop-fade"></div>
+</div>
+
+<main class="wrap">
+  <header class="header">
+    <a href="/" class="logo">
+      <img src="/logo.svg" alt="CineTrack Logo" width="36" height="36" class="logo-img">
+      <strong class="logo-text">CineTrack</strong>
+    </a>
+    <div class="menu-wrap">
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-haspopup="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" x2="20" y1="6" y2="6"></line>
+          <line x1="4" x2="20" y1="12" y2="12"></line>
+          <line x1="4" x2="20" y1="18" y2="18"></line>
+        </svg>
+        <span>Menu</span>
+      </button>
+      <div id="menuDropdown" class="menu-dropdown" role="menu">
+        <a href="/" class="menu-item" role="menuitem">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Home</span>
+        </a>
+        <a href="/updates/" class="menu-item" role="menuitem">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+          <span>Updates</span>
+        </a>
+        <a href="https://github.com/Ronit-CodeWizard/" target="_blank" rel="noopener noreferrer" class="menu-item" role="menuitem">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Loading Skeleton -->
+  <section id="loadingState" class="hero" aria-label="Loading title details" aria-busy="true">
+    <div class="skeleton skel-poster"></div>
+    <div class="info-col">
+      <div class="skeleton skel-badge"></div>
+      <div class="skeleton skel-title"></div>
+      <div class="skeleton skel-line" style="width:45%"></div>
+      <div class="skeleton skel-line" style="width:92%;margin-top:24px"></div>
+      <div class="skeleton skel-line" style="width:88%"></div>
+      <div class="skeleton skel-line" style="width:68%"></div>
+      <div style="display:flex;gap:12px">
+        <div class="skeleton skel-btn"></div>
+        <div class="skeleton skel-btn" style="width:130px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Title Detail View -->
+  <article id="detailState" class="hidden">
+    <section class="hero">
+      <div class="poster-frame" id="posterFrame"></div>
+      <div class="info-col">
+        <div class="badges-row">
+          <span id="typeBadge" class="type-badge">MOVIE</span>
+          <span id="statusBadge" class="status-label hidden"></span>
+        </div>
+        <h1 id="titleHeading" class="title-heading"></h1>
+        <p id="originalTitle" class="original-title hidden"></p>
+        <p id="taglineEl" class="tagline hidden"></p>
+        <div id="metaStrip" class="meta-strip"></div>
+        <div id="genresRow" class="genres-row hidden"></div>
+
+        <h2 class="overview-label">Overview</h2>
+        <p id="overviewText" class="overview-text"></p>
+
+        <div class="actions">
+          <a id="downloadCta" href="/updates/" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+            <span id="downloadCtaText">Get CineTrack</span>
+          </a>
+          <a id="openAppCta" href="#" class="btn-secondary">Open in App</a>
+          <button id="shareBtn" type="button" class="btn-subtle" aria-label="Share or copy link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
+            <span id="shareBtnText">Share</span>
+          </button>
+          <a id="imdbLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-subtle hidden">IMDb</a>
+        </div>
+        <div id="shareFeedback" class="share-feedback" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="trailerSection" class="section hidden">
+      <h2 class="section-title">Trailers &amp; Clips</h2>
+      <div id="trailerGrid" class="trailer-grid"></div>
+    </section>
+
+    <section id="castSection" class="section hidden">
+      <h2 class="section-title">Top Cast</h2>
+      <div id="castRow" class="cast-row"></div>
+    </section>
+
+    <section id="providersSection" class="section hidden">
+      <h2 id="providersHeading" class="section-title">Where to Watch</h2>
+      <div id="providersCard" class="card"></div>
+    </section>
+
+    <section class="app-banner">
+      <div>
+        <h2 class="app-banner-title">Track this title on CineTrack</h2>
+        <p class="app-banner-desc">Save it to your watchlist, mark episodes watched, and keep your library synced on Android.</p>
+      </div>
+      <a id="bannerDownloadCta" href="/updates/" class="btn-primary" style="white-space:nowrap">Download CineTrack</a>
+    </section>
+  </article>
+
+  <!-- Not Found (404) State -->
+  <section id="notFoundState" class="state-card hidden" role="alert">
+    <div class="state-eyebrow">404 • NOT FOUND</div>
+    <h1 class="state-title">Title not found</h1>
+    <p id="notFoundMessage" class="state-desc">We couldn't find a movie or TV series for that link. Double-check the URL or explore CineTrack.</p>
+    <div class="state-actions">
+      <a href="/" class="btn-primary">Back to Home</a>
+      <a href="/updates/" class="btn-secondary">Get CineTrack</a>
+    </div>
+  </section>
+
+  <!-- Error / Retry State -->
+  <section id="errorState" class="state-card hidden" role="alert">
+    <div class="state-eyebrow">CONNECTION ISSUE</div>
+    <h1 class="state-title">Couldn't load details</h1>
+    <p id="errorMessage" class="state-desc">Something went wrong while fetching details. Please try again in a moment.</p>
+    <div class="state-actions">
+      <button id="retryBtn" type="button" class="btn-primary">Try Again</button>
+      <a href="/" class="btn-secondary">Back to Home</a>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>© CineTrack • Title data powered by TMDB</div>
+  </footer>
+</main>
+
+<script type="module">
+import { WORKER_URL, VERSION as DEFAULT_VERSION } from "/config.js";
+
+const WORKER_BASE = WORKER_URL || "https://cinetrack-tmdb.official-ronit-codewizard.workers.dev";
+const SITE_ORIGIN = "https://cinetrack-site.vercel.app";
+const ANDROID_PACKAGE = "com.cinetrack.cw.app";
+const TMDB_ID_PATTERN = /^[1-9]\d{0,9}$/;
+const TMDB_IMAGE_PATH_PATTERN = /^\/[a-zA-Z0-9_.-]+$/;
+const SAFE_YOUTUBE_KEY_PATTERN = /^[a-zA-Z0-9_-]{6,20}$/;
+
+// Menu dropdown behavior matching index.html and updates/index.html
+const menuBtn = document.getElementById("menuBtn");
+const menuDropdown = document.getElementById("menuDropdown");
+if (menuBtn && menuDropdown) {
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = menuDropdown.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", String(isOpen));
+  });
+  document.addEventListener("click", (e) => {
+    if (!menuDropdown.contains(e.target) && !menuBtn.contains(e.target)) {
+      menuDropdown.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      menuDropdown.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+}
+
+// DOM refs
+const loadingState = document.getElementById("loadingState");
+const detailState = document.getElementById("detailState");
+const notFoundState = document.getElementById("notFoundState");
+const errorState = document.getElementById("errorState");
+const notFoundMessage = document.getElementById("notFoundMessage");
+const errorMessage = document.getElementById("errorMessage");
+const retryBtn = document.getElementById("retryBtn");
+const backdropLayer = document.getElementById("backdropLayer");
+const backdropImg = document.getElementById("backdropImg");
+const posterFrame = document.getElementById("posterFrame");
+const typeBadge = document.getElementById("typeBadge");
+const statusBadge = document.getElementById("statusBadge");
+const titleHeading = document.getElementById("titleHeading");
+const originalTitle = document.getElementById("originalTitle");
+const taglineEl = document.getElementById("taglineEl");
+const metaStrip = document.getElementById("metaStrip");
+const genresRow = document.getElementById("genresRow");
+const overviewText = document.getElementById("overviewText");
+const downloadCta = document.getElementById("downloadCta");
+const downloadCtaText = document.getElementById("downloadCtaText");
+const bannerDownloadCta = document.getElementById("bannerDownloadCta");
+const openAppCta = document.getElementById("openAppCta");
+const shareBtn = document.getElementById("shareBtn");
+const shareBtnText = document.getElementById("shareBtnText");
+const shareFeedback = document.getElementById("shareFeedback");
+const imdbLink = document.getElementById("imdbLink");
+const trailerSection = document.getElementById("trailerSection");
+const trailerGrid = document.getElementById("trailerGrid");
+const castSection = document.getElementById("castSection");
+const castRow = document.getElementById("castRow");
+const providersSection = document.getElementById("providersSection");
+const providersHeading = document.getElementById("providersHeading");
+const providersCard = document.getElementById("providersCard");
+
+let activeAbortController = null;
+let currentRoute = null;
+
+function safeTmdbImage(path, size) {
+  if (typeof path !== "string" || !TMDB_IMAGE_PATH_PATTERN.test(path)) return null;
+  return `https://image.tmdb.org/t/p/${size}${path}`;
+}
+
+function parseRoute() {
+  const path = location.pathname.replace(/\/+$/, "");
+  const query = new URLSearchParams(location.search);
+
+  // /movie/{id} or /tv/{id}
+  let match = /^\/(movie|tv)\/([^/]+)$/.exec(path);
+  if (match) {
+    const type = match[1];
+    const rawId = match[2];
+    if (TMDB_ID_PATTERN.test(rawId)) {
+      return { type, id: Number(rawId), valid: true, canonical: `/${type}/${Number(rawId)}` };
+    }
+    return { type, id: null, valid: false, canonical: null };
+  }
+
+  // /title/movie/{id} or /title/tv/{id}
+  match = /^\/title\/(movie|tv)\/([^/]+)$/.exec(path);
+  if (match) {
+    const type = match[1];
+    const rawId = match[2];
+    if (TMDB_ID_PATTERN.test(rawId)) {
+      const id = Number(rawId);
+      const canonical = `/${type}/${id}`;
+      history.replaceState({}, document.title, canonical);
+      return { type, id, valid: true, canonical };
+    }
+    return { type, id: null, valid: false, canonical: null };
+  }
+
+  // Legacy query params: ?type=movie&id={id}
+  const qType = (query.get("type") || "").trim().toLowerCase();
+  const qId = (query.get("id") || "").trim();
+  if (qType === "movie" || qType === "tv") {
+    if (TMDB_ID_PATTERN.test(qId)) {
+      const id = Number(qId);
+      const canonical = `/${qType}/${id}`;
+      if (path !== canonical) {
+        history.replaceState({}, document.title, canonical);
+      }
+      return { type: qType, id, valid: true, canonical };
+    }
+    return { type: qType, id: null, valid: false, canonical: null };
+  }
+
+  return { type: null, id: null, valid: false, canonical: null };
+}
+
+function readInitialData() {
+  const el = document.getElementById("__CINETRACK_INITIAL_DATA__");
+  if (!el || !el.textContent) return null;
+  try {
+    return JSON.parse(el.textContent);
+  } catch {
+    return null;
+  }
+}
+
+function normalizeRawTmdb(raw, type, id) {
+  const title = String(type === "movie" ? raw?.title || raw?.original_title || "" : raw?.name || raw?.original_name || "").trim() || "Untitled";
+  const original = String(type === "movie" ? raw?.original_title || "" : raw?.original_name || "").trim();
+  const releaseDate = String(type === "movie" ? raw?.release_date || "" : raw?.first_air_date || "").trim();
+  const yearMatch = /^(\d{4})/.exec(releaseDate);
+  const year = yearMatch ? yearMatch[1] : "";
+
+  const genres = Array.isArray(raw?.genres)
+    ? raw.genres.filter(g => g && typeof g.name === "string").map(g => ({ id: Number(g.id) || 0, name: g.name.trim() }))
+    : [];
+
+  const cast = Array.isArray(raw?.credits?.cast)
+    ? raw.credits.cast.slice(0, 12).map(c => ({
+        id: Number(c?.id) || 0,
+        name: String(c?.name || "").trim(),
+        character: String(c?.character || "").trim(),
+        profile_path: typeof c?.profile_path === "string" && TMDB_IMAGE_PATH_PATTERN.test(c.profile_path) ? c.profile_path : null,
+      })).filter(c => c.name)
+    : [];
+
+  const videos = Array.isArray(raw?.videos?.results)
+    ? raw.videos.results
+        .filter(v => v && v.site === "YouTube" && typeof v.key === "string" && SAFE_YOUTUBE_KEY_PATTERN.test(v.key))
+        .sort((a, b) => {
+          const score = v => (v.type === "Trailer" ? 4 : v.type === "Teaser" ? 2 : 0) + (v.official ? 1 : 0);
+          return score(b) - score(a);
+        })
+        .slice(0, 4)
+        .map(v => ({
+          key: v.key,
+          name: String(v.name || "Trailer").trim(),
+          site: "YouTube",
+          type: String(v.type || "Video"),
+          official: Boolean(v.official),
+        }))
+    : [];
+
+  const rawProviders = raw?.["watch/providers"]?.results || {};
+  const watchProviders = {};
+  const cleanProviders = arr =>
+    Array.isArray(arr)
+      ? arr.slice(0, 8).filter(p => p && typeof p.provider_name === "string").map(p => ({
+          provider_id: Number(p.provider_id) || 0,
+          provider_name: p.provider_name.trim(),
+          logo_path: typeof p.logo_path === "string" && TMDB_IMAGE_PATH_PATTERN.test(p.logo_path) ? p.logo_path : null,
+        }))
+      : [];
+
+  for (const [code, data] of Object.entries(rawProviders)) {
+    if (!/^[A-Z]{2}$/.test(code) || !data || typeof data !== "object") continue;
+    const flatrate = cleanProviders(data.flatrate);
+    const rent = cleanProviders(data.rent);
+    const buy = cleanProviders(data.buy);
+    if (flatrate.length || rent.length || buy.length) {
+      watchProviders[code] = {
+        link: typeof data.link === "string" && data.link.startsWith("https://") ? data.link : undefined,
+        flatrate,
+        rent,
+        buy,
+      };
+    }
+  }
+
+  const rawImdb = type === "movie" ? raw?.imdb_id || raw?.external_ids?.imdb_id : raw?.external_ids?.imdb_id;
+  const imdbId = typeof rawImdb === "string" && /^tt\d{5,12}$/.test(rawImdb) ? rawImdb : null;
+
+  return {
+    id: Number(raw?.id) || id,
+    type,
+    title,
+    original_title: original,
+    tagline: String(raw?.tagline || "").trim(),
+    overview: String(raw?.overview || "").trim(),
+    release_date: releaseDate,
+    year,
+    status: String(raw?.status || "").trim(),
+    runtime: type === "movie" && typeof raw?.runtime === "number" && raw.runtime > 0 ? raw.runtime : null,
+    number_of_seasons: type === "tv" && typeof raw?.number_of_seasons === "number" ? raw.number_of_seasons : null,
+    number_of_episodes: type === "tv" && typeof raw?.number_of_episodes === "number" ? raw.number_of_episodes : null,
+    vote_average: typeof raw?.vote_average === "number" && raw.vote_average > 0 ? Number(raw.vote_average.toFixed(1)) : null,
+    vote_count: typeof raw?.vote_count === "number" && raw.vote_count > 0 ? Math.floor(raw.vote_count) : 0,
+    poster_path: typeof raw?.poster_path === "string" && TMDB_IMAGE_PATH_PATTERN.test(raw.poster_path) ? raw.poster_path : null,
+    backdrop_path: typeof raw?.backdrop_path === "string" && TMDB_IMAGE_PATH_PATTERN.test(raw.backdrop_path) ? raw.backdrop_path : null,
+    genres,
+    imdb_id: imdbId,
+    cast,
+    videos,
+    watch_providers: watchProviders,
+  };
+}
+
+function formatRuntime(minutes) {
+  if (!minutes || minutes <= 0) return "";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h && m) return `${h}h ${m}m`;
+  if (h) return `${h}h`;
+  return `${m}m`;
+}
+
+function formatDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function formatCount(num) {
+  if (!num) return "0";
+  if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}k`;
+  return String(num);
+}
+
+function getInitials(name) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join("") || "?";
+}
+
+function showView(viewEl) {
+  [loadingState, detailState, notFoundState, errorState].forEach(el => {
+    if (el === viewEl) {
+      el.classList.remove("hidden");
+    } else {
+      el.classList.add("hidden");
+    }
+  });
+}
+
+function createStarSvg() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("star-icon");
+  const polygon = document.createElementNS(ns, "polygon");
+  polygon.setAttribute("points", "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2");
+  svg.appendChild(polygon);
+  return svg;
+}
+
+function createPlaySvg() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  const polygon = document.createElementNS(ns, "polygon");
+  polygon.setAttribute("points", "7 4 20 12 7 20 7 4");
+  svg.appendChild(polygon);
+  return svg;
+}
+
+function createPosterFallback(title) {
+  const wrap = document.createElement("div");
+  wrap.className = "poster-fallback";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "36");
+  svg.setAttribute("height", "36");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.6");
+  svg.setAttribute("aria-hidden", "true");
+  const rect = document.createElementNS(ns, "rect");
+  rect.setAttribute("x", "2"); rect.setAttribute("y", "2");
+  rect.setAttribute("width", "20"); rect.setAttribute("height", "20"); rect.setAttribute("rx", "3");
+  svg.appendChild(rect);
+  const label = document.createElement("span");
+  label.textContent = title || "No poster available";
+  wrap.appendChild(svg);
+  wrap.appendChild(label);
+  return wrap;
+}
+
+function updateClientHead(item) {
+  const displayTitle = item.year ? `${item.title} (${item.year})` : item.title;
+  const fullTitle = `${displayTitle} • CineTrack`;
+  const canonicalUrl = `${SITE_ORIGIN}/${item.type}/${item.id}`;
+  document.title = fullTitle;
+
+  const setMeta = (selector, attr, value) => {
+    const el = document.querySelector(selector);
+    if (el && value) el.setAttribute(attr, value);
+  };
+  const desc = item.overview || `Track ${displayTitle} on CineTrack.`;
+  setMeta('meta[name="description"]', "content", desc);
+  setMeta('link[rel="canonical"]', "href", canonicalUrl);
+  setMeta('meta[property="og:title"]', "content", fullTitle);
+  setMeta('meta[property="og:description"]', "content", desc);
+  setMeta('meta[property="og:url"]', "content", canonicalUrl);
+  setMeta('meta[name="twitter:title"]', "content", fullTitle);
+  setMeta('meta[name="twitter:description"]', "content", desc);
+}
+
+function buildIntentUrl(type, id) {
+  const fallback = encodeURIComponent(`${SITE_ORIGIN}/updates/`);
+  return `intent://cinetrack-site.vercel.app/${type}/${id}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${fallback};end`;
+}
+
+function detectPreferredRegion(available) {
+  const regions = Object.keys(available || {});
+  if (!regions.length) return null;
+  const lang = (navigator.language || "").toUpperCase();
+  const localeMatch = /-([A-Z]{2})$/.exec(lang);
+  if (localeMatch && available[localeMatch[1]]) return localeMatch[1];
+  if (available.US) return "US";
+  if (available.GB) return "GB";
+  if (available.IN) return "IN";
+  return regions[0];
+}
+
+function renderTitle(item) {
+  updateClientHead(item);
+
+  // Backdrop
+  const backdropUrl = safeTmdbImage(item.backdrop_path, "w1280");
+  if (backdropUrl) {
+    backdropImg.src = backdropUrl;
+    backdropImg.alt = "";
+    backdropImg.onload = () => backdropLayer.classList.add("visible");
+    backdropImg.onerror = () => backdropLayer.classList.remove("visible");
+  } else {
+    backdropLayer.classList.remove("visible");
+  }
+
+  // Poster
+  posterFrame.replaceChildren();
+  const posterUrl = safeTmdbImage(item.poster_path, "w500");
+  if (posterUrl) {
+    const img = document.createElement("img");
+    img.className = "poster-img";
+    img.src = posterUrl;
+    img.alt = `${item.title} poster`;
+    img.loading = "eager";
+    img.onerror = () => {
+      posterFrame.replaceChildren(createPosterFallback(item.title));
+    };
+    posterFrame.appendChild(img);
+  } else {
+    posterFrame.appendChild(createPosterFallback(item.title));
+  }
+
+  // Badges & headings
+  typeBadge.textContent = item.type === "movie" ? "MOVIE" : "TV SERIES";
+  if (item.status) {
+    statusBadge.textContent = item.status;
+    statusBadge.classList.remove("hidden");
+  } else {
+    statusBadge.classList.add("hidden");
+  }
+
+  titleHeading.textContent = item.year ? `${item.title} (${item.year})` : item.title;
+
+  if (item.original_title && item.original_title.toLowerCase() !== item.title.toLowerCase()) {
+    originalTitle.textContent = item.original_title;
+    originalTitle.classList.remove("hidden");
+  } else {
+    originalTitle.classList.add("hidden");
+  }
+
+  if (item.tagline) {
+    taglineEl.textContent = `"${item.tagline}"`;
+    taglineEl.classList.remove("hidden");
+  } else {
+    taglineEl.classList.add("hidden");
+  }
+
+  // Meta strip
+  metaStrip.replaceChildren();
+  const metaParts = [];
+  if (item.vote_average !== null) {
+    const ratingWrap = document.createElement("span");
+    ratingWrap.className = "rating-item";
+    ratingWrap.appendChild(createStarSvg());
+    const score = document.createElement("span");
+    score.textContent = `${item.vote_average.toFixed(1)}`;
+    ratingWrap.appendChild(score);
+    const sub = document.createElement("span");
+    sub.className = "rating-sub";
+    sub.textContent = item.vote_count ? `/ 10 (${formatCount(item.vote_count)})` : "/ 10";
+    ratingWrap.appendChild(sub);
+    metaParts.push(ratingWrap);
+  }
+  if (item.release_date) {
+    const span = document.createElement("span");
+    span.textContent = formatDate(item.release_date);
+    metaParts.push(span);
+  }
+  if (item.type === "movie" && item.runtime) {
+    const span = document.createElement("span");
+    span.textContent = formatRuntime(item.runtime);
+    metaParts.push(span);
+  }
+  if (item.type === "tv") {
+    const pieces = [];
+    if (item.number_of_seasons !== null && item.number_of_seasons > 0) {
+      pieces.push(`${item.number_of_seasons} ${item.number_of_seasons === 1 ? "Season" : "Seasons"}`);
+    }
+    if (item.number_of_episodes !== null && item.number_of_episodes > 0) {
+      pieces.push(`${item.number_of_episodes} ${item.number_of_episodes === 1 ? "Episode" : "Episodes"}`);
+    }
+    if (pieces.length) {
+      const span = document.createElement("span");
+      span.textContent = pieces.join(" • ");
+      metaParts.push(span);
+    }
+  }
+  metaParts.forEach((node, idx) => {
+    if (idx > 0) {
+      const dot = document.createElement("span");
+      dot.className = "meta-dot";
+      dot.setAttribute("aria-hidden", "true");
+      dot.textContent = "•";
+      metaStrip.appendChild(dot);
+    }
+    metaStrip.appendChild(node);
+  });
+
+  // Genres
+  genresRow.replaceChildren();
+  if (item.genres.length) {
+    item.genres.forEach(g => {
+      const chip = document.createElement("span");
+      chip.className = "genre-chip";
+      chip.textContent = g.name;
+      genresRow.appendChild(chip);
+    });
+    genresRow.classList.remove("hidden");
+  } else {
+    genresRow.classList.add("hidden");
+  }
+
+  // Overview
+  overviewText.textContent = item.overview || "No synopsis is available for this title yet.";
+
+  // Open in App deep link
+  openAppCta.href = buildIntentUrl(item.type, item.id);
+
+  // IMDb external link
+  if (item.imdb_id && /^tt\d{5,12}$/.test(item.imdb_id)) {
+    imdbLink.href = `https://www.imdb.com/title/${item.imdb_id}/`;
+    imdbLink.classList.remove("hidden");
+  } else {
+    imdbLink.classList.add("hidden");
+  }
+
+  // Share button
+  const canonicalUrl = `${SITE_ORIGIN}/${item.type}/${item.id}`;
+  shareBtn.onclick = async () => {
+    const shareTitle = item.year ? `${item.title} (${item.year}) • CineTrack` : `${item.title} • CineTrack`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: shareTitle,
+          text: item.overview ? item.overview.slice(0, 120) : `Check out ${item.title} on CineTrack`,
+          url: canonicalUrl,
+        });
+        shareFeedback.textContent = "Shared successfully.";
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(canonicalUrl);
+      shareBtnText.textContent = "Copied!";
+      shareFeedback.textContent = "Link copied to clipboard.";
+      setTimeout(() => {
+        shareBtnText.textContent = "Share";
+        shareFeedback.textContent = "";
+      }, 2400);
+    } catch {
+      shareFeedback.textContent = canonicalUrl;
+    }
+  };
+
+  // Trailers
+  trailerGrid.replaceChildren();
+  if (item.videos && item.videos.length) {
+    item.videos.forEach(v => {
+      if (!SAFE_YOUTUBE_KEY_PATTERN.test(v.key)) return;
+      const a = document.createElement("a");
+      a.className = "trailer-card";
+      a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}`;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+
+      const thumbWrap = document.createElement("div");
+      thumbWrap.className = "trailer-thumb-wrap";
+      const thumb = document.createElement("img");
+      thumb.className = "trailer-thumb";
+      thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(v.key)}/hqdefault.jpg`;
+      thumb.alt = v.name;
+      thumb.loading = "lazy";
+      thumbWrap.appendChild(thumb);
+
+      const playCircle = document.createElement("div");
+      playCircle.className = "play-circle";
+      const playBtn = document.createElement("div");
+      playBtn.className = "play-btn";
+      playBtn.appendChild(createPlaySvg());
+      playCircle.appendChild(playBtn);
+      thumbWrap.appendChild(playCircle);
+
+      const cap = document.createElement("div");
+      cap.className = "trailer-caption";
+      const name = document.createElement("p");
+      name.className = "trailer-name";
+      name.textContent = v.name;
+      const tType = document.createElement("p");
+      tType.className = "trailer-type";
+      tType.textContent = v.official ? `Official ${v.type}` : v.type;
+      cap.appendChild(name);
+      cap.appendChild(tType);
+
+      a.appendChild(thumbWrap);
+      a.appendChild(cap);
+      trailerGrid.appendChild(a);
+    });
+    trailerSection.classList.remove("hidden");
+  } else {
+    trailerSection.classList.add("hidden");
+  }
+
+  // Cast
+  castRow.replaceChildren();
+  if (item.cast && item.cast.length) {
+    item.cast.forEach(person => {
+      const card = document.createElement("div");
+      card.className = "cast-card";
+
+      const photoWrap = document.createElement("div");
+      photoWrap.className = "cast-photo-wrap";
+      const photoUrl = safeTmdbImage(person.profile_path, "w185");
+      if (photoUrl) {
+        const img = document.createElement("img");
+        img.className = "cast-photo";
+        img.src = photoUrl;
+        img.alt = person.name;
+        img.loading = "lazy";
+        img.onerror = () => {
+          photoWrap.replaceChildren();
+          const initials = document.createElement("span");
+          initials.className = "cast-initials";
+          initials.textContent = getInitials(person.name);
+          photoWrap.appendChild(initials);
+        };
+        photoWrap.appendChild(img);
+      } else {
+        const initials = document.createElement("span");
+        initials.className = "cast-initials";
+        initials.textContent = getInitials(person.name);
+        photoWrap.appendChild(initials);
+      }
+
+      const info = document.createElement("div");
+      info.className = "cast-info";
+      const name = document.createElement("p");
+      name.className = "cast-name";
+      name.textContent = person.name;
+      info.appendChild(name);
+      if (person.character) {
+        const role = document.createElement("p");
+        role.className = "cast-role";
+        role.textContent = person.character;
+        info.appendChild(role);
+      }
+
+      card.appendChild(photoWrap);
+      card.appendChild(info);
+      castRow.appendChild(card);
+    });
+    castSection.classList.remove("hidden");
+  } else {
+    castSection.classList.add("hidden");
+  }
+
+  // Watch Providers
+  providersCard.replaceChildren();
+  const region = detectPreferredRegion(item.watch_providers);
+  if (region && item.watch_providers[region]) {
+    const rp = item.watch_providers[region];
+    providersHeading.textContent = `Where to Watch (${region})`;
+
+    const renderGroup = (label, list) => {
+      if (!list || !list.length) return;
+      const group = document.createElement("div");
+      group.className = "provider-group";
+      const heading = document.createElement("div");
+      heading.className = "provider-group-label";
+      heading.textContent = label;
+      const wrap = document.createElement("div");
+      wrap.className = "provider-list";
+
+      list.forEach(p => {
+        const pill = document.createElement("div");
+        pill.className = "provider-item";
+        const logoUrl = safeTmdbImage(p.logo_path, "w92");
+        if (logoUrl) {
+          const img = document.createElement("img");
+          img.className = "provider-logo";
+          img.src = logoUrl;
+          img.alt = "";
+          img.loading = "lazy";
+          pill.appendChild(img);
+        }
+        const name = document.createElement("span");
+        name.textContent = p.provider_name;
+        pill.appendChild(name);
+        wrap.appendChild(pill);
+      });
+
+      group.appendChild(heading);
+      group.appendChild(wrap);
+      providersCard.appendChild(group);
+    };
+
+    renderGroup("Stream", rp.flatrate);
+    renderGroup("Rent", rp.rent);
+    renderGroup("Buy", rp.buy);
+
+    if (rp.link && rp.link.startsWith("https://")) {
+      const attr = document.createElement("div");
+      attr.className = "provider-attr";
+      attr.textContent = "Streaming availability provided by JustWatch via ";
+      const a = document.createElement("a");
+      a.href = rp.link;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "TMDB";
+      attr.appendChild(a);
+      providersCard.appendChild(attr);
+    }
+
+    providersSection.classList.remove("hidden");
+  } else {
+    providersSection.classList.add("hidden");
+  }
+
+  showView(detailState);
+  detailState.classList.remove("fade-in");
+  void detailState.offsetWidth;
+  detailState.classList.add("fade-in");
+}
+
+function showNotFound(msg) {
+  notFoundMessage.textContent = msg || "We couldn't find a movie or TV series for that link. Double-check the URL or explore CineTrack.";
+  showView(notFoundState);
+}
+
+function showError(msg) {
+  errorMessage.textContent = msg || "Something went wrong while fetching details. Please try again in a moment.";
+  showView(errorState);
+}
+
+async function fetchFromWorker(type, id) {
+  if (activeAbortController) {
+    activeAbortController.abort();
+  }
+  const controller = new AbortController();
+  activeAbortController = controller;
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  showView(loadingState);
+
+  try {
+    const res = await fetch(
+      `${WORKER_BASE}/3/${type}/${id}?append_to_response=credits,videos,watch/providers,external_ids`,
+      { signal: controller.signal }
+    );
+
+    if (res.status === 404) {
+      showNotFound(`This ${type === "movie" ? "movie" : "TV series"} does not exist or could not be found.`);
+      return;
+    }
+    if (res.status === 429) {
+      showError("CineTrack is receiving too many requests right now. Please try again in a few seconds.");
+      return;
+    }
+    if (!res.ok) {
+      showError("Unable to load title details right now. Please try again.");
+      return;
+    }
+
+    const raw = await res.json();
+    if (!raw || raw.success === false || typeof raw.id !== "number") {
+      showNotFound(`This ${type === "movie" ? "movie" : "TV series"} could not be found.`);
+      return;
+    }
+
+    renderTitle(normalizeRawTmdb(raw, type, id));
+  } catch (err) {
+    if (err && err.name === "AbortError" && activeAbortController !== controller) return;
+    showError("Network error while loading title details. Check your connection and try again.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function hydrateDownloadCta() {
+  const defaultApk = `${WORKER_BASE}/download/${DEFAULT_VERSION || "1.0"}`;
+  downloadCta.href = defaultApk;
+  bannerDownloadCta.href = defaultApk;
+
+  try {
+    const res = await fetch(`${WORKER_BASE}/releases`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    let version = DEFAULT_VERSION || "1.0";
+    let apkUrl = defaultApk;
+
+    if (data && data.latest) {
+      version = String(data.latest.version || data.latest.tag || version).replace(/^v/i, "");
+      apkUrl = data.latest.apkUrl || `${WORKER_BASE}/download/${version}`;
+    } else if (Array.isArray(data) && data.length) {
+      const first = data[0];
+      version = String(first.tag_name || first.version || version).replace(/^v/i, "");
+      const apk = (first.assets || []).find(a => /\.apk$/i.test(a.name || ""));
+      apkUrl = apk ? apk.browser_download_url : `${WORKER_BASE}/download/${version}`;
+    }
+
+    if (typeof apkUrl === "string" && apkUrl.startsWith("https://")) {
+      downloadCta.href = apkUrl;
+      downloadCtaText.textContent = `Download APK (v${version})`;
+      bannerDownloadCta.href = apkUrl;
+      bannerDownloadCta.textContent = `Download APK (v${version})`;
+    }
+  } catch {
+    // Keep clean default download URL pointing to configured worker release.
+  }
+}
+
+retryBtn.addEventListener("click", () => {
+  if (currentRoute && currentRoute.valid) {
+    fetchFromWorker(currentRoute.type, currentRoute.id);
+  }
+});
+
+// Boot sequence
+currentRoute = parseRoute();
+hydrateDownloadCta();
+
+if (!currentRoute.valid) {
+  showNotFound("Invalid movie or TV series link. Please check the URL and try again.");
+} else {
+  const initial = readInitialData();
+  if (initial && initial.type === currentRoute.type && Number(initial.id) === currentRoute.id) {
+    if (initial.status === "ok" && initial.data) {
+      renderTitle(initial.data);
+    } else if (initial.status === "not_found") {
+      showNotFound(initial.message);
+    } else {
+      fetchFromWorker(currentRoute.type, currentRoute.id);
+    }
+  } else {
+    fetchFromWorker(currentRoute.type, currentRoute.id);
+  }
+}
+</script>
+</body>
+</html>
